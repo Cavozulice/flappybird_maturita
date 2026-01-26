@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Flappy Bird – Leaderboard</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:0;background:#0b1220;color:#e9f0ff}
+    header{padding:18px 22px;max-width:900px;margin:0 auto}
+    .card{max-width:900px;margin:0 auto 22px;padding:16px 18px;border:1px solid rgba(255,255,255,.12);
+          border-radius:16px;background:rgba(255,255,255,.06)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    select,button{padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+                  background:rgba(0,0,0,.22);color:#e9f0ff;font-weight:700;cursor:pointer}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.10);text-align:left}
+    th{color:rgba(233,240,255,.75);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .muted{color:rgba(233,240,255,.7)}
+  </style>
+</head>
+<body>
+<header>
+  <h1 style="margin:0;font-size:18px">Flappy Bird – Žebříček (DB)</h1>
+  <div class="muted">Hra běží v Pythonu (pygame), skóre se ukládá sem přes REST API.</div>
+</header>
+
+<div class="card">
+  <div class="row">
+    <label class="muted">Obtížnost:</label>
+    <select id="diff">
+      <option value="easy">Easy</option>
+      <option value="normal" selected>Normal</option>
+      <option value="hard">Hard</option>
+      <option value="insane">Insane</option>
+    </select>
+    <button id="reload">Obnovit</button>
+    <span class="muted" id="note"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>#</th><th>Jméno</th><th>Skóre</th><th>Datum</th></tr>
+    </thead>
+    <tbody id="body"></tbody>
+  </table>
+</div>
+
+<script>
+const $ = (q)=>document.querySelector(q);
+async function load(){
+  const diff = $("#diff").value;
+  $("#note").textContent = "Načítám…";
+  $("#body").innerHTML = "";
+  try{
+    const r = await fetch(`/api/scores?difficulty=${encodeURIComponent(diff)}&limit=10`);
+    const j = await r.json();
+    const items = j.items || [];
+    $("#note").textContent = items.length ? `Top ${items.length}` : "Zatím nic – zahraj si 🙂";
+    items.forEach((it,i)=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="muted">${i+1}</td><td><b>${it.name}</b></td><td><b>${it.score}</b></td><td class="muted">${it.created_at}</td>`;
+      $("#body").appendChild(tr);
+    });
+  } catch(e){
+    $("#note").textContent = "Chyba načítání – běží server?";
+  }
+}
+$("#reload").addEventListener("click", load);
+$("#diff").addEventListener("change", load);
+load();
+</script>
+</body>
+</html>
